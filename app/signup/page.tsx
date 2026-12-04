@@ -1,18 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
-import Stepper from '@/components/signup/Stepper';
-import CompanyIdStep from '@/components/signup/CompanyIdStep';
 import DetailsFields from '@/components/signup/DetailsFields';
 import ConsentFields from '@/components/signup/ConsentFields';
 import ThankYou from '@/components/signup/ThankYou';
 import { DEMO_COMPANY_ID } from '@/lib/siteConfig';
-import { NAVY, SKY, BG, BORDER, TEXT, MUTED } from '@/lib/theme';
+import { NAVY, SKY, BG, BORDER, TEXT, MUTED, inputStyle, labelStyle } from '@/lib/theme';
 
-type Step = 1 | 2 | 3;
+type Step = 'form' | 'done';
 
 const PHONE_ERROR = 'Enter a valid mobile number to receive texts.';
 const COMPANY_ID_ERROR = "We couldn't find that Company ID. Check with your HR team.";
@@ -24,9 +22,10 @@ function isValidMobile(raw: string): boolean {
 }
 
 export default function SignupPage() {
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>('form');
   const [companyIdError, setCompanyIdError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  const companyIdRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     companyId: '',
     firstName: '',
@@ -44,26 +43,23 @@ export default function SignupPage() {
     if (phoneError && (name === 'phone' || name.startsWith('sms'))) {
       setPhoneError('');
     }
-  };
-
-  const handleCompanyIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    handleChange(e);
-    setCompanyIdError('');
-  };
-
-  const handleCompanyIdSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (formData.companyId.trim() !== DEMO_COMPANY_ID) {
-      setCompanyIdError(COMPANY_ID_ERROR);
-      return;
+    if (companyIdError && name === 'companyId') {
+      setCompanyIdError('');
     }
-    setCompanyIdError('');
-    setStep(2);
   };
 
   // Front-end only: nothing is sent anywhere and there is no redirect to /verify.
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (formData.companyId.trim() !== DEMO_COMPANY_ID) {
+      setCompanyIdError(COMPANY_ID_ERROR);
+      companyIdRef.current?.focus();
+      companyIdRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    setCompanyIdError('');
+
     const wantsTexts = formData.smsTransactional || formData.smsPromotional;
 
     // Phone is required only when an SMS box is checked
@@ -75,7 +71,7 @@ export default function SignupPage() {
     if (!formData.termsAccepted) return;
 
     setPhoneError('');
-    setStep(3);
+    setStep('done');
   };
 
   return (
@@ -95,22 +91,31 @@ export default function SignupPage() {
         <div className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: `1px solid ${BORDER}`, boxShadow: '0 4px 24px rgba(15,23,42,0.08)' }}>
           <div className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${NAVY}, ${SKY})` }} />
           <div className="p-6 sm:p-10">
-            {step < 3 && <Stepper step={step as 1 | 2} />}
-
-            {step === 1 && (
-              <CompanyIdStep
-                value={formData.companyId}
-                error={companyIdError}
-                onChange={handleCompanyIdChange}
-                onSubmit={handleCompanyIdSubmit}
-              />
-            )}
-
-            {step === 2 && (
+            {step === 'form' && (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <h2 className="text-xl font-bold mb-1" style={{ color: NAVY }}>Your details</h2>
-                  <p className="text-sm" style={{ color: MUTED }}>Step 2 of 2 — Tell us about yourself and choose your text preferences.</p>
+                  <p className="text-sm" style={{ color: MUTED }}>Enter the Company ID from your employer, your details, and choose your text preferences.</p>
+                </div>
+
+                <div>
+                  <label htmlFor="companyId" className="block mb-1.5" style={labelStyle}>Company ID</label>
+                  <input
+                    ref={companyIdRef}
+                    id="companyId"
+                    name="companyId"
+                    type="text"
+                    required
+                    value={formData.companyId}
+                    onChange={handleChange}
+                    placeholder="Company ID"
+                    autoComplete="off"
+                    aria-describedby={companyIdError ? 'companyIdError' : undefined}
+                    style={inputStyle}
+                  />
+                  {companyIdError && (
+                    <p id="companyIdError" role="alert" className="mt-2 text-sm text-red-700">{companyIdError}</p>
+                  )}
                 </div>
 
                 <DetailsFields values={formData} phoneError={phoneError} onChange={handleChange} />
@@ -121,25 +126,15 @@ export default function SignupPage() {
                   onChange={handleChange}
                 />
 
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className="flex-1 py-4 rounded-xl text-base font-semibold hover:bg-slate-50"
-                    style={{ background: '#fff', border: `1px solid ${BORDER}`, color: MUTED }}
-                  >
-                    ← Back
-                  </button>
-                  <button type="submit" className="btn-blue flex-1 py-4 rounded-xl text-base font-semibold">
-                    Create Account
-                  </button>
-                </div>
+                <button type="submit" className="btn-blue w-full py-4 rounded-xl text-base font-semibold">
+                  Create Account
+                </button>
               </form>
             )}
 
-            {step === 3 && <ThankYou />}
+            {step === 'done' && <ThankYou />}
 
-            {step < 3 && (
+            {step === 'form' && (
               <div className="mt-8 pt-6 text-center" style={{ borderTop: `1px solid ${BORDER}` }}>
                 <p className="text-sm" style={{ color: MUTED }}>
                   Already have an account?{' '}

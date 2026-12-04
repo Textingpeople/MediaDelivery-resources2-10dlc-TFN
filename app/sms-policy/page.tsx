@@ -15,7 +15,7 @@ export default function SmsPolicyPage() {
 
       <H2>How You Opt In</H2>
       <P>
-        You can opt in to texts in step 2 of the <A href="/signup">{BRAND} sign-up form</A>. There are two separate optional checkboxes: one for Transactional Account Notification messages and one for Promotional Marketing messages. Both are unchecked by default. A mobile number is required only if you check one of them. Opting in is optional, and consent is not a condition of purchasing any products or services.
+        You can opt in to texts on the <A href="/signup">{BRAND} sign-up form</A>. There are two separate optional checkboxes: one for Transactional Account Notification messages and one for Promotional Marketing messages. Both are unchecked by default. A mobile number is required only if you check one of them. Opting in is optional, and consent is not a condition of purchasing any products or services.
       </P>
 
       <H2>Message Types</H2>
